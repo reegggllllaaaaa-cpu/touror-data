@@ -12,10 +12,15 @@
   ・四牌皆禁（applies_yellow_red=yes）且方向與單行一致 → 寫 motorcycle=no 進 tiles（硬避開）。
   ・只禁綠白（applies_yellow_red=no…，禁3「大型重型機車以外之機車」）→ 不能寫進 tiles（會連黃紅一起擋），
     改標 touror:moto_ban（Valhalla 不讀）並輸出 禁行機車走廊.json（rules_with_plate 格式＋corridor），由 App 依牌照事後排除重算。
-  每列都寫進 禁行機車對應清單.csv（成功／對不到＋原因），不默默丟掉；統計寫 禁行機車統計.json。"""
+  每列都寫進 禁行機車對應清單.csv（成功／對不到＋原因），不默默丟掉；統計寫 禁行機車統計.json。
+時段管制：每條 highway way 的 access/vehicle/motor_vehicle/motorcycle/moped/motorcar/oneway(:forward|:backward):conditional
+  一律經 timed_access.fix_tags 正規化（規則見 timed_access.py；排氣量等非時間條件移除），
+  並輸出 時段管制提醒.json／時段管制統計.json 到 --moto-out（沒給就是輸出 PBF 的資料夾）。"""
 import csv, sys, time, os, math, re, json, osmium
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from common.curated_names import load_names, name_fix  # 路名覆蓋：與錨點庫、地名庫共用
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import timed_access  # 時段管制 *:conditional 正規化＋時段管制提醒.json
 
 RESTRICT = {"private", "no", "permit", "customers", "destination", "delivery"}
 
@@ -118,7 +123,10 @@ def main():
     bans = load_bans(opt["--moto-bans"]) if "--moto-bans" in opt else []
     ban_ids = {int(r["osm_way_id"]) for r in bans if r.get("osm_way_id", "").strip().isdigit()}
     ban_tags, ban_nodes, bnodes = {}, {}, set()
+    cond_ids, cnodes = set(), set()
     for o in osmium.FileProcessor(src, osmium.osm.WAY):
+        if "highway" in o.tags and any(timed_access.KEY_RE.match(t.k) for t in o.tags):
+            cond_ids.add(o.id); cnodes.update(n.ref for n in o.nodes)
         if acts.get(o.id) == "解除private":
             pn.update(n.ref for n in o.nodes)
         if o.id in ban_ids:
@@ -137,11 +145,17 @@ def main():
     if trules:
         for o in osmium.FileProcessor(src, osmium.osm.WAY):
             if match_type(trules, o.tags): tnodes.update(n.ref for n in o.nodes)
-    coords = {}; tdone = []
+    coords = {}; tdone = []; ccoords = {}; cond_changes = []; reminders = []
     nodefix = []
     w = osmium.SimpleWriter(dst)
     _add_way = w.add_way
     def add_way(o):  # 路名、車道覆蓋最後套用（其他覆蓋已改好的標籤保留）
+        if o.id in cond_ids:
+            orig = {k: v for k, v in o.tags}
+            nt, ch = timed_access.fix_tags(orig)
+            e = timed_access.reminder_entry(o.id, nt, orig, [ccoords[n.ref] for n in o.nodes if n.ref in ccoords])
+            if e: reminders.append(e)
+            if ch: cond_changes.append((o.id, ch)); o = o.replace(tags=nt)
         nv = nov.get(o.id)
         if nv is not None:
             ndone.append((o.id, o.tags.get("name"), nv[0])); o = o.replace(tags=name_fix({k: v for k, v in o.tags}, nv))
@@ -152,6 +166,7 @@ def main():
         if o.is_node():
             if o.id in tnodes: coords[o.id] = (o.location.lat, o.location.lon)
             if o.id in bnodes: bcoords[o.id] = (o.location.lat, o.location.lon)
+            if o.id in cnodes: ccoords[o.id] = (o.location.lat, o.location.lon)
             if o.id in pn and "barrier" in o.tags and any(o.tags.get(k) in RESTRICT for k in ("access", "motor_vehicle", "motorcycle")):
                 t = {k: v for k, v in o.tags if k not in ("access", "motor_vehicle", "motorcycle", "barrier")}
                 t["touror:override"] = "rode"; t["touror:barrier_removed"] = o.tags.get("barrier", "")
@@ -202,9 +217,30 @@ def main():
     if nov: print(f"路名覆蓋：套用 {len(ndone)}/{len(nov)} 條；缺：{sorted(set(nov) - {x[0] for x in ndone})}")
     for i, a, b in ndone: print("路名覆蓋way", i, a, "->", b)
     if trules and not tdone: print("警示：類型覆蓋規則沒有命中任何 way")
+    write_timed(cond_ids, cond_changes, reminders, opt.get("--moto-out", os.path.dirname(os.path.abspath(dst))))
     if "--moto-bans" in opt: write_bans(judged, ban_nodes, bcoords, opt.get("--moto-out", os.path.dirname(os.path.abspath(dst))))
     for i, (b, t) in done.items():
         print(i, {k: b.get(k) for k in ("highway", "access", "maxspeed", "oneway")}, "->", {k: t.get(k) for k in ("highway", "access", "maxspeed", "oneway")})
+
+def write_timed(cond_ids, cond_changes, reminders, outd):
+    os.makedirs(outd, exist_ok=True)
+    kinds, notes = {}, {}
+    for _, ch in cond_changes:
+        for k, old, new, ns, kind in ch:
+            kinds[kind] = kinds.get(kind, 0) + 1
+            for n in ns:
+                tag = "PH/SH 保守處理" if ("PH" in n or "SH" in n) else ("非時間條件移除" if n.startswith("非時間") else ("時刻修正" if "改成" in n else n))
+                notes[tag] = notes.get(tag, 0) + 1
+    disp = sum(1 for _, ch in cond_changes for c in ch if c[4] == "dropped" and ("displacement" in c[1] or "cc" in c[1]))
+    st = {"有conditional的way": len(cond_ids), "改寫的way": len(cond_changes),
+          "改寫tag數_依結果": kinds, "改寫說明筆數": notes, "排氣量條件移除tag數": disp,
+          "提醒筆數": len(reminders), "提醒_影響機車算路": sum(1 for r in reminders if any(x["affects_motorcycle_routing"] for x in r["rules"]))}
+    json.dump(reminders, open(os.path.join(outd, "時段管制提醒.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    json.dump(st, open(os.path.join(outd, "時段管制統計.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print("時段管制：" + json.dumps(st, ensure_ascii=False))
+    for i, ch in cond_changes:
+        for k, old, new, ns, kind in ch:
+            if kind != "dropped" or "displacement" not in old: print("時段管制改寫", i, k, repr(old), "->", repr(new), "；".join(ns))
 
 def write_bans(judged, ban_nodes, bcoords, outd):
     os.makedirs(outd, exist_ok=True)
