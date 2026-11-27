@@ -51,6 +51,28 @@ class OfflineManifestValidation(unittest.TestCase):
         d['files'].append(good_file(kind='restrictions', name='touror_restrictions.sqlite'))
         self.assertEqual(validate.offline_manifest_problems(d), [])
 
+    def test_known_timed_access_kind_is_ok(self):
+        d = good_doc()
+        f = good_file(kind='timed_access', name='timed_access.json'); f['built'] = '2026-11-27T04:00:00Z'
+        d['files'].append(f)
+        self.assertEqual(validate.offline_manifest_problems(d), [])
+
+    def test_update_manifest_adds_built_and_new_kind(self):
+        import json, subprocess, tempfile
+        with tempfile.TemporaryDirectory() as td:
+            mp = os.path.join(td, 'm.json'); fp = os.path.join(td, 'timed_access.json')
+            json.dump({'schema': 1, 'version': '20261201', 'generated': '', 'files': []}, open(mp, 'w', encoding='utf-8'))
+            open(fp, 'w', encoding='utf-8').write('[]')
+            script = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'roadnet', 'update_manifest.py')
+            subprocess.run([sys.executable, '-I', script, mp, fp, 'offline-20261205', '20261205', 'o/r', 'timed_access', '說明'],
+                           check=True, capture_output=True)
+            m = json.load(open(mp, encoding='utf-8'))
+            t = m['files'][0]
+            self.assertEqual((t['kind'], t['name'], t['bytes'], m['version']), ('timed_access', 'timed_access.json', 2, '20261205'))
+            self.assertRegex(t['built'], r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$')
+            self.assertTrue(t['url'].endswith('/offline-20261205/timed_access.json'))
+            self.assertEqual(validate.offline_manifest_problems(m), [])
+
     def test_duplicate_kind_and_bad_fields(self):
         d = good_doc()
         bad = good_file()

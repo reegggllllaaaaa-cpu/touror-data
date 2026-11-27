@@ -3,7 +3,8 @@
 用法：python -I update_manifest.py <manifest> <tiles.tar> <tag offline-YYYYMMDD> <version YYYYMMDD> <owner/repo> [kind，預設 tiles]
 kind=basemap 時改底圖項（檔名取自第 2 參數的檔名，例如 taiwan-z14.pmtiles）。
 新資料種類（manifest 還沒有該 kind）要給第 7 參數「說明」才會新增一項（minAppVersion 0.0.1）；沒給就照舊報錯，避免打錯 kind 默默新增。
-整體 version 取「原整體版本」與「新版本」較大者（不倒退）。"""
+整體 version 取「原整體版本」與「新版本」較大者（不倒退）。
+每次更新的那一項加 built（建置 UTC 時間，ISO 8601 Z）。"""
 import hashlib, json, os, sys, datetime
 mp, tar, tag, ver, repo = sys.argv[1:6]
 kind = sys.argv[6] if len(sys.argv) > 6 else "tiles"
@@ -20,7 +21,8 @@ if t is None:
     m["files"].append(t)
 assert t["name"] == fname, f"檔名 {fname} 與 manifest 的 {t['name']} 不同（App 依名稱存檔）"
 t.update({"version": ver, "bytes": os.path.getsize(tar), "sha256": h.hexdigest(),
-          "url": f"https://github.com/{repo}/releases/download/{tag}/{fname}"})
+          "url": f"https://github.com/{repo}/releases/download/{tag}/{fname}",
+          "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})  # 建置 UTC 時間（App 顯示資料新舊）
 m["version"] = max(m["version"], ver)
 m["generated"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 with open(mp, "w", encoding="utf-8", newline="\n") as f:

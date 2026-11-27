@@ -54,6 +54,18 @@ class NormalizeTest(unittest.TestCase):
         ok = {"highway": "primary", "motor_vehicle:conditional": "no @ (Mo-Fr 17:20-19:30)"}
         self.assertEqual(T.fix_tags(ok), (ok, []))
 
+    def test_displacement_ban(self):
+        base = {"highway": "primary", "motorcycle": "no", "oneway": "yes", "motorcycle:conditional": "yes @ (displacement >= 250 cc)"}
+        self.assertEqual(T.displacement_ban(base), ("forward", 250))
+        self.assertEqual(T.displacement_ban(dict(base, oneway="-1")), ("backward", 250))
+        self.assertEqual(T.displacement_ban({k: v for k, v in base.items() if k != "oneway"}), ("both", 250))
+        self.assertEqual(T.displacement_ban(dict(base, **{"motorcycle:conditional": "yes @ (displacement>250cc)"})), ("forward", 251))
+        # 只放紅牌、混時間條件、base 不是 no、非道路：不處理
+        self.assertIsNone(T.displacement_ban(dict(base, **{"motorcycle:conditional": "yes @ (displacement >= 550 cc)"})))
+        self.assertIsNone(T.displacement_ban(dict(base, **{"motorcycle:conditional": "yes @ (displacement >= 250 cc); no @ (Mo-Fr 07:00-09:00)"})))
+        self.assertIsNone(T.displacement_ban(dict(base, motorcycle="yes")))
+        self.assertIsNone(T.displacement_ban({k: v for k, v in base.items() if k != "highway"}))
+
     def test_reminder_entry(self):
         orig = {"highway": "trunk_link", "name": "基隆路入口匝道", "motor_vehicle:conditional": "no @ Mo-Fr 17:20-19:30"}
         nt, _ = T.fix_tags(orig)

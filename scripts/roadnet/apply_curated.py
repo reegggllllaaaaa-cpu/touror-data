@@ -12,6 +12,8 @@
   ・四牌皆禁（applies_yellow_red=yes）且方向與單行一致 → 寫 motorcycle=no 進 tiles（硬避開）。
   ・只禁綠白（applies_yellow_red=no…，禁3「大型重型機車以外之機車」）→ 不能寫進 tiles（會連黃紅一起擋），
     改標 touror:moto_ban（Valhalla 不讀）並輸出 禁行機車走廊.json（rules_with_plate 格式＋corridor），由 App 依牌照事後排除重算。
+  另外 OSM 的 motorcycle=no＋motorcycle:conditional=yes @ (displacement>=250cc)（白牌禁、黃紅牌可走）也拿掉 tiles 的
+  motorcycle=no、改進同一份走廊（CSV列＝OSM），不再對所有機車擋死。
   每列都寫進 禁行機車對應清單.csv（成功／對不到＋原因），不默默丟掉；統計寫 禁行機車統計.json。
 時段管制：每條 highway way 的 access/vehicle/motor_vehicle/motorcycle/moped/motorcar/oneway(:forward|:backward):conditional
   一律經 timed_access.fix_tags 正規化（規則見 timed_access.py；排氣量等非時間條件移除），
@@ -51,7 +53,7 @@ def load_lanes(csvp):
     return out
 
 def lanes_fix(tags, ov):
-    t = {k: v for k, v in tags}
+    t = dict(tags)
     n, tl, src = ov
     if "lanes" in t: t["touror:orig_lanes"] = t["lanes"]
     t["lanes"] = n
@@ -104,6 +106,11 @@ def hav(a, b):
     h = math.sin((la2-la1)/2)**2 + math.cos(la1)*math.cos(la2)*math.sin((lo2-lo1)/2)**2
     return 12742000*math.asin(math.sqrt(h))
 
+def retag(o, tags):
+    """換標籤：FileProcessor 的 Way 用 replace；已 replace 過的 mutable Way 沒有 replace，直接改 tags。"""
+    if hasattr(o, "replace"): return o.replace(tags=tags)
+    o.tags = tags; return o
+
 def main():
     argv = list(sys.argv); opt = {}
     for k in ("--moto-bans", "--moto-out"):
@@ -124,6 +131,7 @@ def main():
     ban_ids = {int(r["osm_way_id"]) for r in bans if r.get("osm_way_id", "").strip().isdigit()}
     ban_tags, ban_nodes, bnodes = {}, {}, set()
     cond_ids, cnodes = set(), set()
+    disp_ways, disp_rows = {}, []  # motorcycle=no＋yes @ (displacement>=250cc)：tiles 不擋，交 App 走廊依牌照處理
     for o in osmium.FileProcessor(src, osmium.osm.WAY):
         if "highway" in o.tags and any(timed_access.KEY_RE.match(t.k) for t in o.tags):
             cond_ids.add(o.id); cnodes.update(n.ref for n in o.nodes)
@@ -131,10 +139,21 @@ def main():
             pn.update(n.ref for n in o.nodes)
         if o.id in ban_ids:
             ban_tags[o.id] = dict(o.tags); ban_nodes[o.id] = [n.ref for n in o.nodes]; bnodes.update(ban_nodes[o.id])
+        elif "motorcycle:conditional" in o.tags:
+            db = timed_access.displacement_ban(dict(o.tags))
+            if db:
+                disp_ways[o.id] = db[0]; ban_nodes[o.id] = [n.ref for n in o.nodes]; bnodes.update(ban_nodes[o.id])
+                name = o.tags.get("name") or o.tags.get("ref") or "（無名）"
+                disp_rows.append({"osm_way_id": str(o.id), "direction": db[0], "_line": "OSM",
+                                  "source": "OSM motorcycle:conditional（排氣量放行）",
+                                  "source_text": "OSM %s %s" % (name.replace(" ", ""), o.tags.get("highway")),
+                                  "legal_basis": "OSM motorcycle=no＋motorcycle:conditional=%s：白牌禁行、黃紅牌可走" % o.tags["motorcycle:conditional"],
+                                  "confidence": "osm"})
     judged = []  # (row, 狀態, 原因, plate, tiles處理)
     for r in bans:
         wid = int(r["osm_way_id"]) if r.get("osm_way_id", "").strip().isdigit() else None
         judged.append((r,) + (judge_ban(r, ban_tags.get(wid)) if wid else ("對不到", "osm_way_id 空白或非數字", None, "無")))
+    for r in disp_rows: judged.append((r, "成功", "OSM 排氣量條件放行，tiles 移除 motorcycle=no", PLATE_WG, "走廊"))
     tile_ban = {int(j[0]["osm_way_id"]) for j in judged if j[4] == "motorcycle=no"}
     mark_ban = {}
     for j in judged:
@@ -151,17 +170,22 @@ def main():
     _add_way = w.add_way
     def add_way(o):  # 路名、車道覆蓋最後套用（其他覆蓋已改好的標籤保留）
         if o.id in cond_ids:
-            orig = {k: v for k, v in o.tags}
+            orig = dict(o.tags)
             nt, ch = timed_access.fix_tags(orig)
             e = timed_access.reminder_entry(o.id, nt, orig, [ccoords[n.ref] for n in o.nodes if n.ref in ccoords])
             if e: reminders.append(e)
-            if ch: cond_changes.append((o.id, ch)); o = o.replace(tags=nt)
+            if ch: cond_changes.append((o.id, ch)); o = retag(o, nt)
+        if o.id in disp_ways:
+            t = dict(o.tags)
+            t.pop("motorcycle", None); t["touror:orig_motorcycle"] = "no"
+            t["touror:moto_ban"] = "white_green:" + disp_ways[o.id]
+            o = retag(o, t)
         nv = nov.get(o.id)
         if nv is not None:
-            ndone.append((o.id, o.tags.get("name"), nv[0])); o = o.replace(tags=name_fix({k: v for k, v in o.tags}, nv))
+            ndone.append((o.id, o.tags.get("name"), nv[0])); o = retag(o, name_fix(dict(o.tags), nv))
         ov = lov.get(o.id)
         if ov is None: return _add_way(o)
-        ldone.append((o.id, o.tags.get("lanes"), ov[0])); _add_way(o.replace(tags=lanes_fix(o.tags, ov)))
+        ldone.append((o.id, o.tags.get("lanes"), ov[0])); _add_way(retag(o, lanes_fix(o.tags, ov)))
     for o in osmium.FileProcessor(src):
         if o.is_node():
             if o.id in tnodes: coords[o.id] = (o.location.lat, o.location.lon)
@@ -177,7 +201,7 @@ def main():
         elif o.is_way():
             a = acts.get(o.id); pre = None
             if o.id in mark_ban:
-                t = {k: v for k, v in o.tags}
+                t = dict(o.tags)
                 if o.id in tile_ban: t["motorcycle"] = "no"
                 t["touror:moto_ban"] = ";".join(sorted(p + ":" + d for p, d in mark_ban[o.id]))
                 if a is None:
@@ -186,7 +210,7 @@ def main():
             if a is None:
                 m = match_type(trules, o.tags) if trules else None
                 if m:
-                    t = {k: v for k, v in o.tags}
+                    t = dict(o.tags)
                     t["touror:orig_highway"] = t["highway"]; t["highway"] = m[0]; t["touror:override"] = m[1]
                     pts = [coords[n.ref] for n in o.nodes if n.ref in coords]
                     tdone.append((o.id, m[2], sum(hav(pts[i], pts[i+1]) for i in range(len(pts)-1))))
@@ -194,8 +218,8 @@ def main():
                 else:
                     add_way(o)
                 continue
-            t = dict(pre) if pre is not None else {k: v for k, v in o.tags}
-            before = {k: v for k, v in o.tags}
+            t = dict(pre) if pre is not None else dict(o.tags)
+            before = dict(o.tags)
             if a == "解除private":
                 t.pop("access", None); t["touror:override"] = "rode"
             elif a == "捷西路升級":
@@ -218,7 +242,7 @@ def main():
     for i, a, b in ndone: print("路名覆蓋way", i, a, "->", b)
     if trules and not tdone: print("警示：類型覆蓋規則沒有命中任何 way")
     write_timed(cond_ids, cond_changes, reminders, opt.get("--moto-out", os.path.dirname(os.path.abspath(dst))))
-    if "--moto-bans" in opt: write_bans(judged, ban_nodes, bcoords, opt.get("--moto-out", os.path.dirname(os.path.abspath(dst))))
+    if "--moto-bans" in opt or disp_rows: write_bans(judged, ban_nodes, bcoords, opt.get("--moto-out", os.path.dirname(os.path.abspath(dst))))
     for i, (b, t) in done.items():
         print(i, {k: b.get(k) for k in ("highway", "access", "maxspeed", "oneway")}, "->", {k: t.get(k) for k in ("highway", "access", "maxspeed", "oneway")})
 
@@ -267,10 +291,12 @@ def write_bans(judged, ban_nodes, bcoords, outd):
     n = len(judged); ok = sum(1 for j in judged if j[1] == "成功"); miss = sum(1 for j in judged if j[1] == "對不到")
     st = {"總筆數": n, "成功對應": ok, "對不到": miss, "未採用": n - ok - miss,
           "寫入tiles_motorcycle_no": sum(1 for j in judged if j[4] == "motorcycle=no"),
-          "走廊_依牌照由App排除": sum(1 for j in judged if j[4] == "走廊"), "走廊規則數": len(rules)}
+          "走廊_依牌照由App排除": sum(1 for j in judged if j[4] == "走廊"), "走廊規則數": len(rules),
+          "OSM排氣量條件轉走廊": sum(1 for j in judged if j[0].get("_line") == "OSM")}
     json.dump(st, open(os.path.join(outd, "禁行機車統計.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("禁行機車：總 %d、成功 %d、對不到 %d；tiles 寫 motorcycle=no %d 條，走廊 %d 條（%d 段）" % (n, ok, miss, st["寫入tiles_motorcycle_no"], st["走廊_依牌照由App排除"], len(rules)))
     for r, s_, why, _, _ in judged:
+        if r.get("_line") == "OSM": print("禁行機車OSM排氣量走廊", r["osm_way_id"], r["source_text"], r["direction"])
         if s_ == "對不到": print("禁行機車對不到", r.get("osm_way_id"), r.get("source_text"), why)
 
 main()
