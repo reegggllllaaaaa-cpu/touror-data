@@ -14,6 +14,8 @@
     改標 touror:moto_ban（Valhalla 不讀）並輸出 禁行機車走廊.json（rules_with_plate 格式＋corridor），由 App 依牌照事後排除重算。
   另外 OSM 的 motorcycle=no＋motorcycle:conditional=yes @ (displacement>=250cc)（白牌禁、黃紅牌可走）也拿掉 tiles 的
   motorcycle=no、改進同一份走廊（CSV列＝OSM），不再對所有機車擋死。
+  同義寫法 motorcycle 未標／yes／designated＋motorcycle:conditional=no @ (displacement<=250cc) 或 yes @ (displacement>=250cc)
+  也進同一份走廊（白牌禁）；這類 tiles 不改（排氣量條件已由 fix_tags 移除，黃紅牌不擋）。
   每列都寫進 禁行機車對應清單.csv（成功／對不到＋原因），不默默丟掉；統計寫 禁行機車統計.json。
 時段管制：每條 highway way 的 access/vehicle/motor_vehicle/motorcycle/moped/motorcar/oneway(:forward|:backward):conditional
   一律經 timed_access.fix_tags 正規化（規則見 timed_access.py；排氣量等非時間條件移除），
@@ -147,13 +149,14 @@ def main():
                 disp_rows.append({"osm_way_id": str(o.id), "direction": db[0], "_line": "OSM",
                                   "source": "OSM motorcycle:conditional（排氣量放行）",
                                   "source_text": "OSM %s %s" % (name.replace(" ", ""), o.tags.get("highway")),
-                                  "legal_basis": "OSM motorcycle=no＋motorcycle:conditional=%s：白牌禁行、黃紅牌可走" % o.tags["motorcycle:conditional"],
-                                  "confidence": "osm"})
+                                  "legal_basis": "OSM motorcycle=%s＋motorcycle:conditional=%s：白牌禁行、黃紅牌可走" % (o.tags.get("motorcycle", "未標"), o.tags["motorcycle:conditional"]),
+                                  "confidence": "osm",
+                                  "_why": "OSM 排氣量條件放行，tiles 移除 motorcycle=no" if o.tags.get("motorcycle") == "no" else "OSM 排氣量條件（白牌禁），tiles 不改、只進走廊"})
     judged = []  # (row, 狀態, 原因, plate, tiles處理)
     for r in bans:
         wid = int(r["osm_way_id"]) if r.get("osm_way_id", "").strip().isdigit() else None
         judged.append((r,) + (judge_ban(r, ban_tags.get(wid)) if wid else ("對不到", "osm_way_id 空白或非數字", None, "無")))
-    for r in disp_rows: judged.append((r, "成功", "OSM 排氣量條件放行，tiles 移除 motorcycle=no", PLATE_WG, "走廊"))
+    for r in disp_rows: judged.append((r, "成功", r.pop("_why"), PLATE_WG, "走廊"))
     tile_ban = {int(j[0]["osm_way_id"]) for j in judged if j[4] == "motorcycle=no"}
     mark_ban = {}
     for j in judged:
@@ -177,7 +180,8 @@ def main():
             if ch: cond_changes.append((o.id, ch)); o = retag(o, nt)
         if o.id in disp_ways:
             t = dict(o.tags)
-            t.pop("motorcycle", None); t["touror:orig_motorcycle"] = "no"
+            if t.get("motorcycle") == "no":  # 只有原本 motorcycle=no 才改 tiles；未標／yes 的同義寫法 tiles 不動、只進走廊
+                t.pop("motorcycle"); t["touror:orig_motorcycle"] = "no"
             t["touror:moto_ban"] = "white_green:" + disp_ways[o.id]
             o = retag(o, t)
         nv = nov.get(o.id)

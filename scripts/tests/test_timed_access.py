@@ -60,10 +60,20 @@ class NormalizeTest(unittest.TestCase):
         self.assertEqual(T.displacement_ban(dict(base, oneway="-1")), ("backward", 250))
         self.assertEqual(T.displacement_ban({k: v for k, v in base.items() if k != "oneway"}), ("both", 250))
         self.assertEqual(T.displacement_ban(dict(base, **{"motorcycle:conditional": "yes @ (displacement>250cc)"})), ("forward", 251))
-        # 只放紅牌、混時間條件、base 不是 no、非道路：不處理
+        # 同義寫法：motorcycle 未標／yes／designated＋no @ (<=250) 或 yes @ (>=250) → 白牌禁、進走廊
+        syn = {"highway": "trunk_link", "oneway": "yes", "motorcycle:conditional": "no @ (displacement <= 250 cc)"}
+        self.assertEqual(T.displacement_ban(syn), ("forward", 251))
+        self.assertEqual(T.displacement_ban(dict(syn, **{"motorcycle:conditional": "no @ (displacement<251cc)"})), ("forward", 251))
+        self.assertEqual(T.displacement_ban(dict(syn, **{"motorcycle:conditional": "no @ <=250 cc"})), ("forward", 251))
+        self.assertEqual(T.displacement_ban(dict(syn, motorcycle="yes")), ("forward", 251))
+        self.assertEqual(T.displacement_ban(dict(base, motorcycle="yes")), ("forward", 250))
+        self.assertEqual(T.displacement_ban(dict(base, motorcycle="designated", oneway="no")), ("both", 250))
+        # 只放紅牌、小排氣量門檻、混時間條件、motorcycle=no＋no @、非道路：不處理
         self.assertIsNone(T.displacement_ban(dict(base, **{"motorcycle:conditional": "yes @ (displacement >= 550 cc)"})))
+        self.assertIsNone(T.displacement_ban(dict(syn, motorcycle="yes", **{"motorcycle:conditional": "no @ (displacement <= 149 cc)"})))
         self.assertIsNone(T.displacement_ban(dict(base, **{"motorcycle:conditional": "yes @ (displacement >= 250 cc); no @ (Mo-Fr 07:00-09:00)"})))
-        self.assertIsNone(T.displacement_ban(dict(base, motorcycle="yes")))
+        self.assertIsNone(T.displacement_ban(dict(syn, motorcycle="no")))
+        self.assertIsNone(T.displacement_ban(dict(syn, motorcycle="private")))
         self.assertIsNone(T.displacement_ban({k: v for k, v in base.items() if k != "highway"}))
 
     def test_reminder_entry(self):

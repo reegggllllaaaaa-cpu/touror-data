@@ -144,7 +144,7 @@ def normalize_value(value):
     return "; ".join("%s @ (%s)" % (v, "; ".join(merged[v])) for v in order), notes, "time"
 
 
-DISP_RE = re.compile(r"^displacement\s*(>=|>)\s*(\d+)\s*cc$")
+DISP_RE = re.compile(r"^(?:displacement\s*)?(>=|>|<=|<)\s*(\d+)\s*cc$")  # 也收省略 displacement 的「no @ <=250 cc」
 ONEWAY_FWD_VALUES = {"yes", "1", "true"}
 
 
@@ -152,17 +152,28 @@ def displacement_ban(tags):
     """motorcycle=no ＋ motorcycle:conditional 只有「yes @ (displacement >= 250 cc)」這類排氣量放行：
     語意是白牌（≤250cc）禁行、黃紅牌可走。tiles 若照留 motorcycle=no 會把所有機車擋死，
     改交給 App 依牌照處理（禁行機車走廊）。回傳 (方向 forward|backward|both, 門檻cc) 或 None。
-    只認門檻 250/251（>=250、>250、>=251＝黃紅牌放行）；其他門檻（例如只放紅牌）維持 tiles 擋死（保守）。"""
-    if "highway" not in tags or tags.get("motorcycle") != "no": return None
+    只認門檻 250/251（>=250、>250、>=251＝黃紅牌放行）；其他門檻（例如只放紅牌）維持 tiles 擋死（保守）。
+    同義寫法（主管 2026-11-27 裁示）：motorcycle 未標／yes／designated／permissive 時，
+    「no @ (displacement <= 250 cc)」（或 < 251、<= 249… 換算後黃紅牌放行門檻 250/251）與「yes @ (displacement >= 250 cc)」
+    也是白牌禁、黃紅牌可走 → 同樣進走廊；這類 tiles 不改（fix_tags 已移除排氣量條件，tiles 不擋黃紅牌）。
+    混了時間條件或其他門檻 → None（排氣量部分照 fix_tags 移除）。"""
+    base = tags.get("motorcycle")
+    if "highway" not in tags or base not in ("no", None, "yes", "designated", "permissive"): return None
     rules = parse_rules(tags.get("motorcycle:conditional", ""))
     if not rules: return None
     cc = None
     for v, c in rules:
-        if v != "yes": return None
+        if v not in ("yes", "no") or (v == "no" and base == "no"): return None
         for sub in split_top(c):
             m = DISP_RE.match(sub.strip())
             if not m: return None
-            n = int(m.group(2)) + (1 if m.group(1) == ">" else 0)
+            op, x = m.group(1), int(m.group(2))
+            if v == "yes":
+                if op not in (">=", ">"): return None
+                n = x + (1 if op == ">" else 0)
+            else:  # no @ 小排氣量 → 放行門檻＝上限＋1
+                if op not in ("<=", "<"): return None
+                n = x + (1 if op == "<=" else 0)
             if n not in (250, 251): return None
             cc = n
     ow = tags.get("oneway", "no")

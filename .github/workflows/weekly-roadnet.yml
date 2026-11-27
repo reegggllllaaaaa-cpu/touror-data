@@ -23,6 +23,9 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       PYTHONUNBUFFERED: "1"
+      # 時段管制提醒（kind=timed_access）發布開關，預設關：舊 App 遇到不認得的 manifest kind 會整份拒收（見 scripts/validate.py），
+      # 等 App 支援 timed_access 後改成 "1"（或在 repo 設 Actions variable TIMED_ACCESS_PUBLISH=1）。
+      TIMED_ACCESS_PUBLISH: ${{ vars.TIMED_ACCESS_PUBLISH || '0' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -151,8 +154,12 @@ jobs:
           ASSETS="build/rn/valhalla_tiles.tar"
           [ "${{ steps.bmverify.outputs.code }}" = "0" ] && ASSETS="$ASSETS build/rn/taiwan-z14.pmtiles"
           # 時段管制提醒（apply_curated 產出）：Release 資產名用 ASCII（GitHub 會改寫非 ASCII 檔名），進 manifest kind=timed_access
-          cp build/rn/時段管制提醒.json build/rn/timed_access.json
-          ASSETS="$ASSETS build/rn/timed_access.json"
+          if [ "$TIMED_ACCESS_PUBLISH" = "1" ]; then
+            cp build/rn/時段管制提醒.json build/rn/timed_access.json
+            ASSETS="$ASSETS build/rn/timed_access.json"
+          else
+            echo "TIMED_ACCESS_PUBLISH=$TIMED_ACCESS_PUBLISH：時段管制提醒不上傳、不進 manifest（舊 App 相容）"
+          fi
           # 車道推論結果與報告（不進 manifest，供查核）
           for x in build/rn/lanes_infer/inferred_lanes.csv.gz build/rn/lanes_infer/infer_report.md build/rn/lanes_infer/gaps_major.csv; do [ -f "$x" ] && ASSETS="$ASSETS $x"; done
           gh release create "$NEW_TAG" $ASSETS --repo "$REPO" \
@@ -163,7 +170,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git rev-parse HEAD > build/rn/prev_commit.txt
           python -I scripts/roadnet/update_manifest.py offline-manifest.json build/rn/valhalla_tiles.tar "$NEW_TAG" "$NEW_VER" "$REPO" | tee build/rn/new.json
-          python -I scripts/roadnet/update_manifest.py offline-manifest.json build/rn/timed_access.json "$NEW_TAG" "$NEW_VER" "$REPO" timed_access "時段管制提醒：上下班尖峰、上學時段等限時禁行路段（由 OpenStreetMap 時段條件整理）" | tee -a build/rn/new.json
+          if [ "$TIMED_ACCESS_PUBLISH" = "1" ]; then
+            python -I scripts/roadnet/update_manifest.py offline-manifest.json build/rn/timed_access.json "$NEW_TAG" "$NEW_VER" "$REPO" timed_access "時段管制提醒：上下班尖峰、上學時段等限時禁行路段（由 OpenStreetMap 時段條件整理）" | tee -a build/rn/new.json
+          fi
           MSG="路網每週更新：tiles 換成 $NEW_TAG"
           if [ "${{ steps.bmverify.outputs.code }}" = "0" ]; then
             python -I scripts/roadnet/update_manifest.py offline-manifest.json build/rn/taiwan-z14.pmtiles "$NEW_TAG" "$NEW_VER" "$REPO" basemap | tee -a build/rn/new.json
