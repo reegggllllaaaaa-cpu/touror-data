@@ -26,6 +26,9 @@ jobs:
       # 時段管制提醒（kind=timed_access）發布開關，預設關：舊 App 遇到不認得的 manifest kind 會整份拒收（見 scripts/validate.py），
       # 等 App 支援 timed_access 後改成 "1"（或在 repo 設 Actions variable TIMED_ACCESS_PUBLISH=1）。
       TIMED_ACCESS_PUBLISH: ${{ vars.TIMED_ACCESS_PUBLISH || '0' }}
+      # OSM 排氣量條件路段（白牌禁、黃紅牌可走）改進禁行機車走廊、tiles 拿掉 motorcycle=no 的開關，預設關：
+      # App 目前只讀打包的 rules_with_plate.json、不讀 禁行機車走廊.json，開了白牌會被放行（違法導航）。等 App 讀走廊後再設 vars.PLATE_CORRIDOR_FROM_OSM=1。
+      PLATE_CORRIDOR_FROM_OSM: ${{ vars.PLATE_CORRIDOR_FROM_OSM || '0' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

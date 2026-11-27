@@ -180,6 +180,33 @@ def displacement_ban(tags):
     return ("forward" if ow in ONEWAY_FWD_VALUES else "backward" if ow == "-1" else "both"), cc
 
 
+def plate_corridor_enabled(env=None):
+    """PLATE_CORRIDOR_FROM_OSM=1 才把 OSM 排氣量條件路段改進禁行機車走廊（tiles 拿掉 motorcycle=no）。
+    預設關：App 目前只讀打包的 rules_with_plate.json、不讀 禁行機車走廊.json，開了會讓白牌在 App 被放行（違法導航）。"""
+    import os
+    return (os.environ if env is None else env).get("PLATE_CORRIDOR_FROM_OSM", "0").strip() == "1"
+
+
+def plate_corridor_tags(orig, fixed, direction, enabled):
+    """排氣量條件路段（displacement_ban 命中）寫進 tiles 的標籤。
+    orig：原始 OSM 標籤；fixed：fix_tags 之後的標籤；direction：displacement_ban 的方向。
+    enabled=False（預設）：motorcycle、motorcycle:conditional 還原為原始值，tiles 行為與 main 相同。
+    enabled=True：原本 motorcycle=no 才拿掉（改標 touror:orig_motorcycle），並標 touror:moto_ban 交 App 走廊。"""
+    t = dict(fixed)
+    if not enabled:
+        for k in ("motorcycle", "motorcycle:conditional"):
+            if k in orig: t[k] = orig[k]
+            else: t.pop(k, None)
+            t.pop("touror:orig_" + k, None)
+        if "touror:cond_fix" not in orig and not any(k.startswith("touror:orig_") for k in t):
+            t.pop("touror:cond_fix", None)  # 其他 *:conditional 沒被改寫 → 拿掉正規化記號，與原始一致
+        return t
+    if t.get("motorcycle") == "no":  # 只有原本 motorcycle=no 才改 tiles；未標／yes 的同義寫法 tiles 不動、只進走廊
+        t.pop("motorcycle"); t["touror:orig_motorcycle"] = "no"
+    t["touror:moto_ban"] = "white_green:" + direction
+    return t
+
+
 def fix_tags(tags):
     """tags: dict。回傳 (新 tags dict, changes)；changes: [(key, 原值, 新值或 None, notes, kind)]。沒變動回傳原 dict。"""
     changes = []

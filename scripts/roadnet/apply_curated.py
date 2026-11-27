@@ -133,6 +133,8 @@ def main():
     ban_ids = {int(r["osm_way_id"]) for r in bans if r.get("osm_way_id", "").strip().isdigit()}
     ban_tags, ban_nodes, bnodes = {}, {}, set()
     cond_ids, cnodes = set(), set()
+    plate_corridor = timed_access.plate_corridor_enabled()  # PLATE_CORRIDOR_FROM_OSM，預設 0
+    print("PLATE_CORRIDOR_FROM_OSM=%d：OSM 排氣量條件路段%s" % (plate_corridor, "進禁行機車走廊、tiles 拿掉 motorcycle=no" if plate_corridor else "tiles 保留原始 motorcycle 標籤、不進走廊"))
     disp_ways, disp_rows = {}, []  # motorcycle=no＋yes @ (displacement>=250cc)：tiles 不擋，交 App 走廊依牌照處理
     for o in osmium.FileProcessor(src, osmium.osm.WAY):
         if "highway" in o.tags and any(timed_access.KEY_RE.match(t.k) for t in o.tags):
@@ -144,7 +146,9 @@ def main():
         elif "motorcycle:conditional" in o.tags:
             db = timed_access.displacement_ban(dict(o.tags))
             if db:
-                disp_ways[o.id] = db[0]; ban_nodes[o.id] = [n.ref for n in o.nodes]; bnodes.update(ban_nodes[o.id])
+                disp_ways[o.id] = db[0]
+                if not plate_corridor: continue  # 旗標關：tiles 照原始 motorcycle 標籤、不進走廊（App 尚未讀走廊）
+                ban_nodes[o.id] = [n.ref for n in o.nodes]; bnodes.update(ban_nodes[o.id])
                 name = o.tags.get("name") or o.tags.get("ref") or "（無名）"
                 disp_rows.append({"osm_way_id": str(o.id), "direction": db[0], "_line": "OSM",
                                   "source": "OSM motorcycle:conditional（排氣量放行）",
@@ -172,18 +176,15 @@ def main():
     w = osmium.SimpleWriter(dst)
     _add_way = w.add_way
     def add_way(o):  # 路名、車道覆蓋最後套用（其他覆蓋已改好的標籤保留）
+        orig = dict(o.tags) if (o.id in cond_ids or o.id in disp_ways) else None
         if o.id in cond_ids:
-            orig = dict(o.tags)
             nt, ch = timed_access.fix_tags(orig)
             e = timed_access.reminder_entry(o.id, nt, orig, [ccoords[n.ref] for n in o.nodes if n.ref in ccoords])
             if e: reminders.append(e)
             if ch: cond_changes.append((o.id, ch)); o = retag(o, nt)
         if o.id in disp_ways:
-            t = dict(o.tags)
-            if t.get("motorcycle") == "no":  # 只有原本 motorcycle=no 才改 tiles；未標／yes 的同義寫法 tiles 不動、只進走廊
-                t.pop("motorcycle"); t["touror:orig_motorcycle"] = "no"
-            t["touror:moto_ban"] = "white_green:" + disp_ways[o.id]
-            o = retag(o, t)
+            t = timed_access.plate_corridor_tags(orig, dict(o.tags), disp_ways[o.id], plate_corridor)
+            if t != dict(o.tags): o = retag(o, t)
         nv = nov.get(o.id)
         if nv is not None:
             ndone.append((o.id, o.tags.get("name"), nv[0])); o = retag(o, name_fix(dict(o.tags), nv))

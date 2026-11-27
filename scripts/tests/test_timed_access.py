@@ -76,6 +76,32 @@ class NormalizeTest(unittest.TestCase):
         self.assertIsNone(T.displacement_ban(dict(syn, motorcycle="private")))
         self.assertIsNone(T.displacement_ban({k: v for k, v in base.items() if k != "highway"}))
 
+    def test_plate_corridor_flag(self):
+        self.assertFalse(T.plate_corridor_enabled({}))
+        self.assertFalse(T.plate_corridor_enabled({"PLATE_CORRIDOR_FROM_OSM": "0"}))
+        self.assertTrue(T.plate_corridor_enabled({"PLATE_CORRIDOR_FROM_OSM": "1"}))
+        cases = [
+            {"highway": "trunk", "motorcycle": "no", "oneway": "yes", "motorcycle:conditional": "yes @ (displacement >= 250 cc)"},
+            {"highway": "trunk_link", "oneway": "yes", "motorcycle:conditional": "no @ (displacement <= 250 cc)"},
+            {"highway": "primary", "motorcycle": "yes", "motorcycle:conditional": "yes @ (displacement>=250cc)"},
+        ]
+        for orig in cases:
+            db = T.displacement_ban(orig)
+            self.assertIsNotNone(db)
+            fixed, _ = T.fix_tags(orig)
+            # 旗標關：motorcycle 與 motorcycle:conditional 與原始完全相同（= main 行為），不標走廊
+            off = T.plate_corridor_tags(orig, fixed, db[0], False)
+            self.assertEqual(off, orig)
+            self.assertEqual(off.get("motorcycle"), orig.get("motorcycle"))
+            self.assertNotIn("touror:moto_ban", off)
+            # 旗標開：進走廊；原本 motorcycle=no 才從 tiles 拿掉
+            on = T.plate_corridor_tags(orig, fixed, db[0], True)
+            self.assertEqual(on["touror:moto_ban"], "white_green:" + db[0])
+            if orig.get("motorcycle") == "no":
+                self.assertNotIn("motorcycle", on); self.assertEqual(on["touror:orig_motorcycle"], "no")
+            else:
+                self.assertEqual(on.get("motorcycle"), orig.get("motorcycle"))
+
     def test_reminder_entry(self):
         orig = {"highway": "trunk_link", "name": "基隆路入口匝道", "motor_vehicle:conditional": "no @ Mo-Fr 17:20-19:30"}
         nt, _ = T.fix_tags(orig)
