@@ -2,6 +2,7 @@
 """路網驗證閘門。用法：python -I verify.py <新tar> <舊tar> <cases.json> <舊bytes> <報告json> [apply_curated.log] [禁行機車走廊.json]
 ①大小與舊版相差 <= max_size_ratio；②新舊 tar 都能載入並算出每個案例（機車 costing，同 App 的 exclude_highways），
 新版總時間 <= 舊版 x max_time_ratio；③curated 覆蓋的 way 在新 OSM 消失 -> 警示（不阻擋）。
+⑤時段管制案例（case 帶 date_time，"YYYY-MM-DDTHH:MM" 當地時間）：算路帶 date_time，用 expect_via 檢查管制時段內繞開、時段外照走；不做新舊時間比較。
 ④牌照案例（case 帶 plate＋expect）：照 App PlateRouting 的做法，把該牌照 prohibited 的走廊 way 以 exclude_locations 排除後算路，
   檢查路線是否經過（use）或繞開（avoid）指定規則的走廊；走廊檔由 apply_curated.py --moto-bans 每週產生。
 ⑤分岔案例（case 帶 expect_via）：路線形狀必須經過（want=true）或不經過（want=false）指定點 tol_m 公尺內，
@@ -72,6 +73,7 @@ def route_all(tar, cfgj, tag, rules=None):
             req = {"locations": [{"lat": leg["from"][0], "lon": leg["from"][1], **leg.get("from_opts", {})},
                                  {"lat": leg["to"][0], "lon": leg["to"][1], **leg.get("to_opts", {})}],
                    "costing": cfgj["costing"], "costing_options": {cfgj["costing"]: cfgj["costing_options"]}, "units": "kilometers"}
+            if case.get("date_time"): req["date_time"] = {"type": 1, "value": case["date_time"]}  # 時段管制案例：當地時間出發
             plate, exp, share = case.get("plate"), case.get("expect"), None
             if plate and rules is None: err = "缺禁行機車走廊.json，無法驗證牌照案例"; break
             try:
@@ -99,7 +101,8 @@ def route_all(tar, cfgj, tag, rules=None):
         res[case["id"]] = {"name": case["name"], "sec": None if err else round(tot, 1), "km": None if err else round(km, 2), "err": err,
                            "plate": case.get("plate"), "expect": case.get("expect"), "share": None if err else share,
                            "via": None if err else [(v, round(min(shape_dist(sh, v["at"]) for sh in shapes), 1)) for v in case.get("expect_via", [])],
-                           "edge_exp": None if err or tag != "new" else case.get("expect_edges"), "edges": edges}
+                           "edge_exp": None if err or tag != "new" else case.get("expect_edges"), "edges": edges,
+                           "timed": bool(case.get("date_time"))}
     return res
 
 def main():
@@ -151,6 +154,8 @@ def main():
             if "lane_count" in e and lcs != [e["lane_count"]]:
                 out["failures"].append(f"路段案例 {n['name']}：way {e['way']}（{lab}）車道數應為 {e['lane_count']}，實際 {lcs}")
         if n["err"]: out["failures"].append(f"案例 {n['name']} 新版算不出路線：{n['err']}")
+        elif o and o["sec"] and n.get("timed"):
+            row["ratio"] = round(n["sec"] / o["sec"] - 1, 4)  # 時段管制案例只看 expect_via，舊版沒有時區庫，不比時間
         elif o and o["sec"]:
             row["ratio"] = round(n["sec"] / o["sec"] - 1, 4)
             if n["sec"] > o["sec"] * cfg["max_time_ratio"]:
