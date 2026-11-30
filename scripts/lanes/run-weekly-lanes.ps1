@@ -2,7 +2,7 @@
 # 流程：kp.py select → kp.py sheets → 外部模型分批判讀 → kp_record.py → kp.py elevcheck → kp.py decide
 #       → data/lanes/ 有變動才 commit，pull --rebase 後 push origin main。
 # 判讀引擎 -Engine：auto（預設）＝後備模型鏈，依序 codex → agy → copilot → claude，一層失敗自動換下一層：
-#   codex   Codex CLI `codex exec -i <拼圖>`（ChatGPT Plus；只在 -CodexUntil 當天以前使用，訂閱 2026-11-30 到期）
+#   codex   Codex CLI `codex exec -i <拼圖>`（ChatGPT Plus；12 月續訂，-CodexUntil 預設不限期，之後停訂再改日期）
 #   agy     Google AI Pro（agy -p，預設 gemini-4-argon-high，plan 模式用讀檔工具看拼圖）
 #   copilot GitHub Copilot CLI（--attachment 附拼圖；額度小）
 #   claude  claude -p --model haiku（最後一層，會用 Claude 額度；實測偏保守、多填 null，不會寫錯資料）
@@ -22,7 +22,7 @@ param(
     [switch]$SegmentsOnly,   # 只做主幹道缺口路段點（全部配額給路段，LANES_SEG_ONLY=1）；平常不加，路段固定占 1/3
     [int]$MaxDirections = 300,
     [ValidateSet('auto', 'codex', 'agy', 'copilot', 'claude')][string]$Engine = 'auto',
-    [string]$CodexUntil = '2026-11-30',   # 這天以後 auto 鏈不再嘗試 codex（ChatGPT 訂閱到期）
+    [string]$CodexUntil = '2099-12-31',   # 這天以後 auto 鏈不再嘗試 codex（ChatGPT Plus 12 月已續訂；停訂時改成到期日）
     [string]$CodexModel = '',
     [string]$CodexEffort = 'high',        # 不要用 none／low：實測會把平面道路誤判成高架
     [string]$AgyModel = 'gemini-4-argon-high',
