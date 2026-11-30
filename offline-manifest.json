@@ -1,25 +1,25 @@
 {
  "schema": 1,
- "version": "20261213",
- "generated": "2026-11-27T01:21:58Z",
+ "version": "20261214",
+ "generated": "2026-11-30T01:19:45Z",
  "files": [
   {
    "name": "valhalla_tiles.tar",
    "kind": "tiles",
-   "url": "https://github.com/reegggllllaaaaa-cpu/touror-data/releases/download/offline-20261212/valhalla_tiles.tar",
-   "bytes": 336271360,
-   "sha256": "6f2b955b5998211f7d91c032c0b5204b6c3daf2850c9bfae57e3935f757e46eb",
-   "version": "20261212",
+   "url": "https://github.com/reegggllllaaaaa-cpu/touror-data/releases/download/offline-20261214/valhalla_tiles.tar",
+   "bytes": 336230400,
+   "sha256": "d2b40c78008f882cae50a0b501c6a2cd8e35ac39fd695b1a921a829eb91d6277",
+   "version": "20261214",
    "minAppVersion": "0.0.1",
    "description": "路網：全台離線算路（由 OpenStreetMap 資料產生的 Valhalla 路網）"
   },
   {
    "name": "taiwan-z14.pmtiles",
    "kind": "basemap",
-   "url": "https://github.com/reegggllllaaaaa-cpu/touror-data/releases/download/offline-20261212/taiwan-z14.pmtiles",
-   "bytes": 120918389,
-   "sha256": "4f398d9c9538f88bbac54cc97ae1e342c1a84dc0dc1d8d0a2391e8808c8f89c0",
-   "version": "20261212",
+   "url": "https://github.com/reegggllllaaaaa-cpu/touror-data/releases/download/offline-20261214/taiwan-z14.pmtiles",
+   "bytes": 120903304,
+   "sha256": "3341560e8c1e78686ac896343f3bd2d872a02aa021627c18d043e874f71656cf",
+   "version": "20261214",
    "minAppVersion": "0.0.1",
    "description": "底圖：全台離線地圖（Protomaps 圖層、OpenStreetMap 資料，縮放到 14 級）"
   },
