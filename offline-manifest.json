@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "version": "20261214",
- "generated": "2026-11-30T01:19:45Z",
+ "version": "20261215",
+ "generated": "2026-12-01T09:42:44Z",
  "files": [
   {
    "name": "valhalla_tiles.tar",
@@ -26,10 +26,10 @@
   {
    "name": "touror_places.sqlite",
    "kind": "places",
-   "url": "https://github.com/reegggllllaaaaa-cpu/touror-data/releases/download/offline-20261213/touror_places.sqlite",
-   "bytes": 79425536,
-   "sha256": "bcc9c8d88dfc643f72d736094ef4002e3ca6eb61f3161f1a9cfc37ca8e42b175",
-   "version": "20261213",
+   "url": "https://github.com/reegggllllaaaaa-cpu/touror-data/releases/download/offline-20261215/touror_places.sqlite",
+   "bytes": 79646720,
+   "sha256": "7142529ed26b93ac5a51c2a081da0b2e868070ac9742fa1e2049e6a3eb5a6e0e",
+   "version": "20261215",
    "minAppVersion": "0.0.1",
    "description": "地名：目的地搜尋（由 OpenStreetMap 地名整理的資料庫，店家含分店名與路名門牌）"
   },
@@ -46,20 +46,20 @@
   {
    "name": "touror_places_overture.sqlite",
    "kind": "places_overture",
-   "url": "https://github.com/reegggllllaaaaa-cpu/touror-data/releases/download/offline-20261213/touror_places_overture.sqlite",
-   "bytes": 139816960,
-   "sha256": "7c9159c765ecaf0ae7bc1ab22ac34683f0632622c242ce851fe77cabdca2d76a",
-   "version": "20261213",
+   "url": "https://github.com/reegggllllaaaaa-cpu/touror-data/releases/download/offline-20261215/touror_places_overture.sqlite",
+   "bytes": 139644928,
+   "sha256": "66e01c6b5c0bb0fdb67bd03eb65223d353ac06b3fd6202ce1de3d22cf987f4c4",
+   "version": "20261215",
    "minAppVersion": "0.0.1",
    "description": "補充店家資料（選用）：補上 OpenStreetMap 沒有的店家，不下載也能搜尋（Overture Maps 資料）"
   },
   {
    "name": "touror_places_gov.sqlite",
    "kind": "places_gov",
-   "url": "https://github.com/reegggllllaaaaa-cpu/touror-data/releases/download/offline-20261213/touror_places_gov.sqlite",
-   "bytes": 7532544,
-   "sha256": "237a30ba9803a74db57c758d4c4102473bf6e2bd33264bc89a78c4da33e8ecc1",
-   "version": "20261213",
+   "url": "https://github.com/reegggllllaaaaa-cpu/touror-data/releases/download/offline-20261215/touror_places_gov.sqlite",
+   "bytes": 7487488,
+   "sha256": "bdb188375af7f0ad919dd1646b5d85bea5682e56ae6e1514345bf0f95b2ddcc9",
+   "version": "20261215",
    "minAppVersion": "0.0.1",
    "description": "政府公開地點（選用）：加油站、郵局、景點、旅宿"
   },
