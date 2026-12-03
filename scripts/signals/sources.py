@@ -62,7 +62,9 @@ TIMING_SOURCES = [
          title='臺北市路口號誌時制計畫（三合一報表右半邊：時相與週期）'),
     dict(key='taipei_ic', dataset='145720', file='taipei_timing_ic.csv', fmt='CSV',
          title='臺北市政府交通局路口時制號誌資料（路口座標）'),
+    # 同號誌位置來源：澎湖主機在 GitHub Actions 常下載逾時，失敗且無舊檔時改用版控複本
     dict(key='penghu', dataset='113153', file='penghu_signals_113153.csv', fmt='CSV',
+         static_path='data/gov-signals',
          title='澎湖縣紅綠燈號誌位置一覽表（含綠燈、黃燈秒數）'),
 ]
 

@@ -94,6 +94,17 @@ def copy_tree(src, dst):
 
 # ------------------------------------------------------------------ 各群組建置 → 候選檔 {name: (bytes, floor_version, info)}
 
+def warn_stale_corrections(stats_path, report):
+    """區間修正.json 失效而略過的項目：寫進報告，並發 GitHub Actions 警告（run() 只印輸出末 15 行，這裡另印）。"""
+    with open(stats_path, encoding='utf-8') as f:
+        skipped = json.load(f).get('corrections_skipped') or []
+    for s in skipped:
+        msg = '區間修正.json 失效項目已略過：%s %s（上游找不到 %s），請核對來源後更新 data/curated/section-corrections.json' % (
+            s['action'], s['id'], '、'.join(s['missing']))
+        report['warnings'].append(msg)
+        print('::warning title=區間修正失效::' + msg, flush=True)
+
+
 def group_speedcams(report):
     if not os.path.exists(os.path.join(paths.RAW_SPEEDCAMS, 'national_7320.csv')):
         raise PublishError(4, '缺少 raw/speedcams/national_7320.csv')
@@ -104,6 +115,7 @@ def group_speedcams(report):
     code, out = run([py, '-I', os.path.join(W_SPEED, '建置.py')])
     if code != 0:
         raise PublishError(2, '測速建置失敗：\n' + out[-2000:])
+    warn_stale_corrections(os.path.join(W_SPEED, 'build_stats.json'), report)
     code, out = run([py, '-I', os.path.join(W_SPEED, '驗證.py')])
     report['checks']['speedcams 驗證.py'] = out.strip().splitlines()[-1] if out.strip() else ''
     if code != 0:

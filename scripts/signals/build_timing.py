@@ -198,7 +198,8 @@ def build_penghu(path, version):
         lat, lon = _f(d.get('緯度')), _f(d.get('經度'))
         cycle = _f(d.get('週期'))
         greens = parse_penghu_greens(d.get('綠燈時制'))
-        yellow = _f(d.get('時制（黃燈）（數量）')) or 3
+        # 黃燈欄名有兩版：2026-12 起 CSV 為「時制_黃燈_數量_」，舊檔為全形括號
+        yellow = _f(d.get('時制_黃燈_數量_') or d.get('時制（黃燈）（數量）')) or 3
         if lat is None or lon is None or not cycle or len(greens) < 2 or not (20 <= cycle <= 300):
             stats['bad'] += 1
             continue

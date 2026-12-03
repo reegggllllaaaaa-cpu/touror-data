@@ -74,6 +74,9 @@ def apply_partial_policy(results):
             msgs.append('::error title=來源失敗過多::%s 群組 %d／%d 個連網來源失敗（超過一半或全部），停止'
                         % (g, len(bad), len(net)))
     for r in results:
+        if r.get('fallback'):
+            msgs.append('::warning title=改用版控複本::%s 資料集 %s（%s）%s'
+                        % (r['group'], r['dataset'], r['file'], r.get('reason', '')))
         if r['status'] == 'kept':
             msgs.append('::warning title=沿用舊檔::%s 資料集 %s（%s）%s'
                         % (r['group'], r['dataset'], r['file'], r.get('reason', '')))
@@ -131,6 +134,14 @@ def main(argv=None):
                 continue
             rec = datagov.fetch_dataset(t['dataset'], dest, known_url=t.get('url'), fmt=t.get('fmt', 'CSV'),
                                         match=t.get('match'))
+            if rec['status'] == 'failed' and t.get('static_path'):
+                # 下載失敗且無舊檔，但版控內有複本 → 用複本（訊息見 apply_partial_policy）
+                src = os.path.join(paths.ROOT, t['static_path'], t['file'])
+                if os.path.exists(src):
+                    os.makedirs(t['dir'], exist_ok=True)
+                    shutil.copyfile(src, dest)
+                    rec.update(status='copied', fallback=True, url=src,
+                               reason='下載失敗，改用版控複本：%s' % rec.get('reason', ''))
             elapsed = time.time() - start
             rec['group'] = g
             rec['elapsed_sec'] = round(elapsed, 2)

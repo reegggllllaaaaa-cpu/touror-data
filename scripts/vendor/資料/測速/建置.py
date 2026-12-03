@@ -781,6 +781,11 @@ SECTION_SET_KEYS = {'lat', 'lon', 'bearing', 'direction', 'direct_raw', 'limit_k
                     'conf', 'audit_flags', 'conf_note'}
 
 
+# 上游改址／移除資料會讓修正項的目標 id 消失（id＝來源＋座標＋方向原文＋速限的雜湊）：少數幾項略過並警示；
+# 消失的 id 超過這個數量視為整體異常（來源欄位或 id 規則變了），照舊停止發布
+MAX_STALE_CORRECTIONS = 5
+
+
 def apply_corrections(out, used, stats):
     """依 區間修正.json 修改輸出（out 為最終 dict 清單）。回傳 (out, pending, missing)。"""
     if not os.path.exists(CORRECTIONS):
@@ -788,7 +793,7 @@ def apply_corrections(out, used, stats):
     cfg = json.load(open(CORRECTIONS, encoding='utf-8'))
     refs = cfg.get('refs', {})
     by_id = {o['id']: o for o in out}
-    pending, log = [], []
+    pending, log, skipped = [], [], []
 
     def apply_set(o, s):
         for k, v in s.items():
@@ -804,8 +809,16 @@ def apply_corrections(out, used, stats):
 
     for it in cfg['items']:
         act = it['action']
-        if act in ('update', 'retire', 'merge') and it['id'] not in by_id:
-            raise KeyError('區間修正.json：找不到 %s' % it['id'])
+        # 這個動作需要已存在的目標 id；缺任何一個就整項略過（不改猜別的 id；項目留在 JSON，上游恢復即自動生效）
+        need = dict(update=('id',), retire=('id',), merge=('id', 'into'), add=('from',), pending=('from',)).get(act, ())
+        gone = [it[k] for k in need if it[k] not in by_id]
+        if gone:
+            skipped.append(dict(action=act, id=it.get('id'), missing=gone))
+            print('警告：區間修正.json 失效項目（找不到 %s）：%s %s' % ('、'.join(gone), act, it.get('id')))
+            lost = sorted({g for s in skipped for g in s['missing']})  # 以消失的 id 計（一筆上游資料可能牽動多項）
+            if len(lost) > MAX_STALE_CORRECTIONS:
+                raise KeyError('區間修正.json：找不到的目標 id 超過 %d 個：%s' % (MAX_STALE_CORRECTIONS, '、'.join(lost)))
+            continue
         if act == 'update':
             apply_set(by_id[it['id']], it['set'])
         elif act == 'add':
@@ -841,6 +854,7 @@ def apply_corrections(out, used, stats):
         log.append(dict(action=act, id=it.get('id')))
     missing = [dict(m, ref=refs.get(m.get('ref'), m.get('ref'))) for m in cfg.get('missing', [])]
     stats['corrections'] = log
+    stats['corrections_skipped'] = skipped
     return out, pending, missing
 
 
