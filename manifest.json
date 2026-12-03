@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-03T04:27:13Z",
+ "generated": "2026-12-03T04:32:14Z",
  "files": [
   {
    "name": "mobile-hotspots",
@@ -29,11 +29,11 @@
   {
    "name": "signal-timing-penghu",
    "path": "data/signals/signal-timing-penghu.json",
-   "version": "20261119.1",
-   "date": "2026-11-19",
-   "count": 139,
-   "sha256": "6435d62d001599153def8008f563ddbfdd57a0dff562564832fc3ead08829486",
-   "bytes": 18929,
+   "version": "20261203.1",
+   "date": "2026-12-03",
+   "count": 140,
+   "sha256": "1252ee44a0016a391f23dc8bf5ceb6056412946ea06f37d1743af703011b00f8",
+   "bytes": 19055,
    "minAppVersion": "0.0.1",
    "license": "政府資料開放授權條款－第1版",
    "attribution": "資料來源：澎湖縣政府（紅綠燈號誌位置一覽表）",
@@ -48,11 +48,11 @@
   {
    "name": "signal-timing-taipei",
    "path": "data/signals/signal-timing-taipei.json",
-   "version": "20261119.1",
-   "date": "2026-11-19",
+   "version": "20261203.1",
+   "date": "2026-12-03",
    "count": 2804,
-   "sha256": "df5c8c9a88b815a89fd0585294f5187501362abd2c6d519d925c102626282062",
-   "bytes": 1983787,
+   "sha256": "370f74ba94bafeef55587c071ccc837c32a922fe82a705b0939e586a75b26c09",
+   "bytes": 1983670,
    "minAppVersion": "0.0.1",
    "license": "政府資料開放授權條款－第1版",
    "attribution": "資料來源：臺北市政府交通局（臺北市路口號誌時制計畫）",
