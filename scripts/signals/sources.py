@@ -7,7 +7,9 @@ GOV_SIGNAL_SOURCES = [
          title='臺北市號誌位置', lat=('WGS緯度座標',), lon=('WGS經度座標',), name=('地點',)),
     dict(key='changhua', dataset='37695', file='changhua_signals_37695.csv', fmt='CSV', city='彰化縣',
          title='彰化縣路口號誌經緯度資料', lat=('緯度',), lon=('經度',), name=('路口名稱',)),
+    # 澎湖縣開放資料主機在 GitHub Actions 常下載逾時（2026-11-30 整個來源被略過）：下載失敗且無舊檔時，改用版控內的複本（2026-12-03 版）
     dict(key='penghu', dataset='113153', file='penghu_signals_113153.csv', fmt='CSV', city='澎湖縣',
+         static_path='data/gov-signals',
          title='澎湖縣紅綠燈號誌位置一覽表', gps=('GPS',), name=('位置路口名稱',)),
     dict(key='tainan', dataset='79978', file='tainan_signals_79978.csv', fmt='CSV', city='臺南市',
          title='臺南市交通號誌(路口紅綠燈)4G_WiFi點位資料', lat=('熱點緯度',), lon=('熱點經度',), name=('熱點名稱', '地址')),
