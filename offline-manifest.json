@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "version": "20261216",
- "generated": "2026-12-07T01:12:49Z",
+ "version": "20261217",
+ "generated": "2026-12-08T06:42:35Z",
  "files": [
   {
    "name": "valhalla_tiles.tar",
@@ -26,10 +26,10 @@
   {
    "name": "touror_places.sqlite",
    "kind": "places",
-   "url": "https://github.com/reegggllllaaaaa-cpu/touror-data/releases/download/offline-20261215/touror_places.sqlite",
-   "bytes": 79646720,
-   "sha256": "7142529ed26b93ac5a51c2a081da0b2e868070ac9742fa1e2049e6a3eb5a6e0e",
-   "version": "20261215",
+   "url": "https://github.com/reegggllllaaaaa-cpu/touror-data/releases/download/offline-20261217/touror_places.sqlite",
+   "bytes": 79560704,
+   "sha256": "740c701b08fe27257b1078ec4f95131b55010813213738c060b016b72a74e726",
+   "version": "20261217",
    "minAppVersion": "0.0.1",
    "description": "地名：目的地搜尋（由 OpenStreetMap 地名整理的資料庫，店家含分店名與路名門牌）"
   },
@@ -46,20 +46,20 @@
   {
    "name": "touror_places_overture.sqlite",
    "kind": "places_overture",
-   "url": "https://github.com/reegggllllaaaaa-cpu/touror-data/releases/download/offline-20261215/touror_places_overture.sqlite",
-   "bytes": 139644928,
-   "sha256": "66e01c6b5c0bb0fdb67bd03eb65223d353ac06b3fd6202ce1de3d22cf987f4c4",
-   "version": "20261215",
+   "url": "https://github.com/reegggllllaaaaa-cpu/touror-data/releases/download/offline-20261217/touror_places_overture.sqlite",
+   "bytes": 139808768,
+   "sha256": "b575f0eae6b6cd20628d664d9731a7defad5b2bd78854687543065ec9dbff3e5",
+   "version": "20261217",
    "minAppVersion": "0.0.1",
    "description": "補充店家資料（選用）：補上 OpenStreetMap 沒有的店家，不下載也能搜尋（Overture Maps 資料）"
   },
   {
    "name": "touror_places_gov.sqlite",
    "kind": "places_gov",
-   "url": "https://github.com/reegggllllaaaaa-cpu/touror-data/releases/download/offline-20261215/touror_places_gov.sqlite",
+   "url": "https://github.com/reegggllllaaaaa-cpu/touror-data/releases/download/offline-20261217/touror_places_gov.sqlite",
    "bytes": 7487488,
-   "sha256": "bdb188375af7f0ad919dd1646b5d85bea5682e56ae6e1514345bf0f95b2ddcc9",
-   "version": "20261215",
+   "sha256": "31f0021a9e56acf9c73bd50867b89956f45d4da8297c189e4c62c0b54b302c83",
+   "version": "20261217",
    "minAppVersion": "0.0.1",
    "description": "政府公開地點（選用）：加油站、郵局、景點、旅宿"
   },
