@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-14T19:12:27Z",
+ "generated": "2026-12-17T19:09:57Z",
  "files": [
   {
    "name": "mobile-hotspots",
@@ -86,10 +86,10 @@
   {
    "name": "speedcams",
    "path": "data/speedcams/speedcams.json",
-   "version": "20261215.1",
-   "date": "2026-12-15",
+   "version": "20261218.1",
+   "date": "2026-12-18",
    "count": 2382,
-   "sha256": "8944c8b65fdd60df4f8b04a9f25c8ae000870a65421eb52b08ef01bd9024ebe5",
+   "sha256": "71098234a8dcd859fc3e521c265c6153744fd46b1d3de32579fb5e30e1edf7bb",
    "bytes": 272142,
    "minAppVersion": "0.0.1",
    "license": "政府資料開放授權條款－第1版",
@@ -230,10 +230,10 @@
   {
    "name": "speedcams-full",
    "path": "data/speedcams/speedcams-full.csv",
-   "version": "20261215.1",
-   "date": "2026-12-15",
+   "version": "20261218.1",
+   "date": "2026-12-18",
    "count": 2387,
-   "sha256": "972fe4052c77ff2083419c28590b07c9cf1c9b415af79e48daf74e463c2b0509",
+   "sha256": "d8edd2fcfd1870d8628e395ff0bff0514ef5e3aa5c076ba10b7b6e0239747d7d",
    "bytes": 542795,
    "minAppVersion": "0.0.1",
    "license": "政府資料開放授權條款－第1版",
