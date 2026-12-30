@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-27T18:51:15Z",
+ "generated": "2026-12-30T23:36:31Z",
  "files": [
   {
    "name": "mobile-hotspots",
@@ -86,11 +86,11 @@
   {
    "name": "speedcams",
    "path": "data/speedcams/speedcams.json",
-   "version": "20261227.1",
-   "date": "2026-12-27",
-   "count": 2380,
-   "sha256": "30c488d43867f164c05cc96b4a6d50a1b493674a68173025fe35ce4249400384",
-   "bytes": 271895,
+   "version": "20261231.1",
+   "date": "2026-12-31",
+   "count": 2383,
+   "sha256": "82a17f799e9d05a5388dbdd9c65bd8cb60425933d9f765088b1af90087ce1761",
+   "bytes": 272199,
    "minAppVersion": "0.0.1",
    "license": "政府資料開放授權條款－第1版",
    "attribution": "資料來源：政府資料開放平臺（內政部警政署及各縣市警察局）",
@@ -230,11 +230,11 @@
   {
    "name": "speedcams-full",
    "path": "data/speedcams/speedcams-full.csv",
-   "version": "20261227.1",
-   "date": "2026-12-27",
-   "count": 2385,
-   "sha256": "9bad4d61c3fa351846205308274246c84e97d08a7005da93706c3a3a24783c23",
-   "bytes": 542341,
+   "version": "20261231.1",
+   "date": "2026-12-31",
+   "count": 2388,
+   "sha256": "d5e77bf2cca1f9d08fe3fb27e3088728864e3621cc70b525d0646df9fc97594e",
+   "bytes": 542679,
    "minAppVersion": "0.0.1",
    "license": "政府資料開放授權條款－第1版",
    "attribution": "資料來源：政府資料開放平臺（內政部警政署及各縣市警察局）",
