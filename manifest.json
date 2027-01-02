@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated": "2026-12-30T23:36:31Z",
+ "generated": "2027-01-02T01:11:00Z",
  "files": [
   {
    "name": "mobile-hotspots",
@@ -48,11 +48,11 @@
   {
    "name": "signal-timing-taipei",
    "path": "data/signals/signal-timing-taipei.json",
-   "version": "20261203.1",
-   "date": "2026-12-03",
+   "version": "20270102.1",
+   "date": "2027-01-02",
    "count": 2804,
-   "sha256": "370f74ba94bafeef55587c071ccc837c32a922fe82a705b0939e586a75b26c09",
-   "bytes": 1983670,
+   "sha256": "6385dac549023e606eab98e734cfb213f3d54e2affb40489c2260d67d6e6d604",
+   "bytes": 1986444,
    "minAppVersion": "0.0.1",
    "license": "政府資料開放授權條款－第1版",
    "attribution": "資料來源：臺北市政府交通局（臺北市路口號誌時制計畫）",
